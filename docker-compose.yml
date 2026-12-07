@@ -1,11 +1,103 @@
+# Deploiement complet du systeme distribue
+# Prerequis : mvn -DskipTests package (racine) + ng build (frontend)
+# Lancement :  docker compose up -d --build
+
 services:
+  # ---------- Infrastructure ----------
   axon-server:
     image: axoniq/axonserver:latest
     container_name: axon-server
     hostname: axon-server
     ports:
-      - "8024:8024"   # Dashboard web
-      - "8124:8124"   # gRPC (micro-services)
+      - "8024:8024"   # Dashboard
+      - "8124:8124"   # gRPC
     environment:
       - AXONIQ_AXONSERVER_STANDALONE=true
       - AXONIQ_AXONSERVER_DEVMODE_ENABLED=true
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+
+  discovery-service:
+    build: ./discovery-service
+    container_name: discovery-service
+    ports:
+      - "8761:8761"
+
+  config-service:
+    build: ./config-service
+    container_name: config-service
+    ports:
+      - "9999:9999"
+    environment:
+      - DISCOVERY_URL=http://discovery-service:8761/eureka
+    depends_on:
+      - discovery-service
+    restart: on-failure
+
+  # ---------- Micro-services metier ----------
+  beneficiary-service:
+    build: ./beneficiary-service
+    container_name: beneficiary-service
+    ports:
+      - "8081:8081"
+    environment: &business-env
+      - CONFIG_URL=http://config-service:9999
+      - DISCOVERY_URL=http://discovery-service:8761/eureka
+      - AXON_SERVER=axon-server:8124
+    depends_on:
+      - axon-server
+      - config-service
+    restart: on-failure
+
+  transfer-service:
+    build: ./transfer-service
+    container_name: transfer-service
+    ports:
+      - "8082:8082"
+    environment: *business-env
+    depends_on:
+      - axon-server
+      - config-service
+    restart: on-failure
+
+  chat-bot-service:
+    build: ./chat-bot-service
+    container_name: chat-bot-service
+    ports:
+      - "8083:8083"
+    environment:
+      - CONFIG_URL=http://config-service:9999
+      - DISCOVERY_URL=http://discovery-service:8761/eureka
+      - BENEFICIARY_MCP_URL=http://beneficiary-service:8081
+      - TRANSFER_MCP_URL=http://transfer-service:8082
+      - OPENAI_API_KEY=${OPENAI_API_KEY}   # lue depuis l'environnement ou le fichier .env (non versionne)
+    depends_on:
+      - beneficiary-service
+      - transfer-service
+    restart: on-failure
+
+  # ---------- Passerelle + Frontend ----------
+  gateway-service:
+    build: ./gateway-service
+    container_name: gateway-service
+    ports:
+      - "8888:8888"
+    environment:
+      - CONFIG_URL=http://config-service:9999
+      - DISCOVERY_URL=http://discovery-service:8761/eureka
+    depends_on:
+      - config-service
+    restart: on-failure
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - gateway-service
+
+volumes:
+  axon-data:
+  axon-events:

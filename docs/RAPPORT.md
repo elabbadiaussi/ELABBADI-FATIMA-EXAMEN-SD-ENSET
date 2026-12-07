@@ -193,3 +193,81 @@ La clé OpenAI n'est jamais écrite dans le code ni dans le dépôt : elle est l
 ![Question bénéficiaires](screens/Q5_02_chat_beneficiaires.png)
 ![Question virements](screens/Q5_03_chat_virements.png)
 ![Via gateway](screens/Q5_04_chat_gateway.png)
+
+
+---
+
+## 7. Interface web (Angular)
+
+Frontend **Angular 21** (composants *standalone*, *signals*, nouveau *control flow* `@if/@for`) + **Bootstrap 5**. Toutes les requêtes passent par la **gateway** (`http://localhost:8888`) ; le CORS est géré au niveau de la gateway (`CorsWebFilter`).
+
+| Page | Fonctionnalités |
+|---|---|
+| Bénéficiaires | Indicateurs, formulaire d'ajout (physique / morale), liste, recherche, suppression |
+| Virements | Indicateurs par état, création (normal / instantané), filtre par état, actions Exécuter / Rejeter / Annuler (uniquement si `PENDING`) |
+| Assistant IA | Chat avec le `chat-bot-service` (Spring AI + MCP) |
+
+Les erreurs métier renvoyées par les agrégats (RIB invalide, montant ≤ 100 DH, solde insuffisant, transition interdite) sont affichées à l'utilisateur.
+
+![Bénéficiaires](screens/Q7_01_beneficiaires.png)
+![Erreur RIB](screens/Q7_02_erreur_rib.png)
+![Virements](screens/Q7_03_virements.png)
+![Erreur montant](screens/Q7_04_erreur_montant.png)
+![Assistant](screens/Q7_05_chat.png)
+
+---
+
+## 8. Pipeline DevOps
+
+### 8.1 Conteneurisation
+- Un `Dockerfile` par micro-service (image `eclipse-temurin:21-jre` + jar construit par Maven).
+- Frontend : `nginx:alpine` qui sert le build Angular (`nginx.conf` avec redirection SPA vers `index.html`).
+- `docker-compose.yml` : déploie **Axon Server**, discovery, config, les 3 services métier, la gateway et le frontend dans un même réseau Docker. Les adresses sont injectées par variables d'environnement (`CONFIG_URL`, `DISCOVERY_URL`, `AXON_SERVER`, `*_MCP_URL`). La clé OpenAI est lue depuis l'environnement / un fichier `.env` non versionné.
+
+```bash
+mvn -DskipTests package            # jars
+cd frontend && ng build && cd ..   # build Angular
+docker compose up -d --build       # deploiement
+```
+
+![docker compose ps](screens/Q8_01_docker_ps.png)
+![Eureka (Docker)](screens/Q8_02_eureka_docker.png)
+![Application (Docker)](screens/Q8_03_app_docker.png)
+
+### 8.2 Intégration et déploiement continus (GitHub Actions)
+Fichier `.github/workflows/ci-cd.yml`, déclenché à chaque `push` / `pull request` sur `main` :
+
+| Job | Étapes |
+|---|---|
+| `backend` | JDK 21 → `mvn -B verify` (compilation + tests unitaires des agrégats) → archivage des jars |
+| `frontend` | Node 22 → `npm ci` → `ng test` → `ng build` → archivage |
+| `deploy` | Récupère les artefacts → `docker compose build` → `docker compose up -d` → *smoke test* via la gateway → arrêt |
+
+![GitHub Actions](screens/Q8_04_github_actions.png)
+
+---
+
+## 9. Proposition de sécurité du système distribué
+
+### 9.1 Authentification : OAuth2 / OpenID Connect avec Keycloak
+- **Keycloak** joue le rôle de serveur d'autorisation (*Identity Provider*) : realm `ebank`, client public `ebank-frontend` (Angular) et client confidentiel `ebank-gateway`.
+- Le frontend utilise le flux **Authorization Code + PKCE** (bibliothèque `keycloak-angular` / `angular-oauth2-oidc`) : l'utilisateur s'authentifie sur Keycloak et l'application reçoit un **access token JWT** (courte durée) et un *refresh token*.
+- Un *interceptor* HTTP Angular ajoute l'en-tête `Authorization: Bearer <token>` à chaque requête.
+- Possibilité d'activer le **MFA** (OTP) dans Keycloak pour les opérations sensibles.
+
+### 9.2 Contrôle des accès
+- La **gateway** et chaque micro-service sont des **Resource Servers** Spring Security (`spring-boot-starter-oauth2-resource-server`) : ils valident la signature du JWT via la clé publique de Keycloak (`jwk-set-uri`), son expiration et son émetteur.
+- **RBAC** à partir des rôles Keycloak (`realm_access.roles`) convertis en `GrantedAuthority` :
+  - `CLIENT` : consulter ses bénéficiaires/virements, créer un bénéficiaire, créer/annuler un virement ;
+  - `AGENT` / `ADMIN` : exécuter ou rejeter un virement, consulter l'Event Store.
+- Règles déclarées avec `@PreAuthorize("hasRole('ADMIN')")` sur les endpoints de commande et des règles par chemin dans la `SecurityWebFilterChain` de la gateway.
+- **Contrôle au niveau des données** : l'identifiant de l'utilisateur (`sub` du JWT) est propagé dans les métadonnées des commandes Axon ; l'agrégat vérifie que le compte débité appartient bien à l'utilisateur.
+- Le **chatbot** n'expose que des outils MCP **en lecture** ; il transmet le token de l'utilisateur aux serveurs MCP afin de ne retourner que ses propres données.
+
+### 9.3 Protection des communications entre services
+- **HTTPS/TLS** de bout en bout : certificat sur la gateway ; **mTLS** entre micro-services (ou via un *service mesh* comme Istio/Linkerd en Kubernetes).
+- **Axon Server** : activation du contrôle d'accès (`axoniq.axonserver.accesscontrol.enabled=true`) avec un **token** par application et TLS sur le port gRPC 8124.
+- **Propagation du token** entre services (*token relay* de Spring Cloud Gateway) ou *client credentials* pour les appels service-à-service.
+- Les services métier ne sont **pas exposés** directement : seul le port de la gateway est publié ; les autres ne sont accessibles que dans le réseau Docker interne.
+- **Secrets** (clé OpenAI, secrets Keycloak, mots de passe BD) : variables d'environnement / Docker secrets / Vault, jamais dans le dépôt Git.
+- **Protection de la gateway** : CORS restreint au domaine du frontend, *rate limiting* (`RequestRateLimiter` + Redis), en-têtes de sécurité, journalisation et traçabilité (l'Event Store fournit un audit complet de toutes les opérations).

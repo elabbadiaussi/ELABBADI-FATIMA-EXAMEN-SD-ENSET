@@ -1,0 +1,81 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # 1) Compilation + tests du backend (tous les modules Maven)
+  backend:
+    name: Backend - build & tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build & tests unitaires (Axon AggregateTestFixture)
+        run: mvn -B verify
+      - name: Archiver les jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: jars
+          path: '*/target/*.jar'
+
+  # 2) Build + tests du frontend Angular
+  frontend:
+    name: Frontend - build & tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --legacy-peer-deps
+      - run: npx ng test --watch=false
+      - run: npx ng build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+  # 3) Construction des images Docker + deploiement de test (docker compose) + smoke test
+  deploy:
+    name: Docker - build & deploiement
+    runs-on: ubuntu-latest
+    needs: [ backend, frontend ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: jars
+          path: .
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+      - name: Construction des images
+        run: docker compose build
+      - name: Deploiement (sans le chatbot : pas de cle OpenAI en CI)
+        run: docker compose up -d axon-server discovery-service config-service beneficiary-service transfer-service gateway-service frontend
+      - name: Smoke test via la gateway
+        run: |
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:8888/queries/beneficiaries > /dev/null; then
+              echo "Gateway + beneficiary-service OK"; exit 0
+            fi
+            echo "Attente des services... ($i)"; sleep 10
+          done
+          docker compose ps; docker compose logs --tail=50; exit 1
+      - name: Arret
+        if: always()
+        run: docker compose down -v

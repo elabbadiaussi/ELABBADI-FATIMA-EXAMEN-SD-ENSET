@@ -26,3 +26,6 @@ Thumbs.db
 # H2
 *.mv.db
 *.trace.db
+
+# Secrets (cle OpenAI)
+.env
