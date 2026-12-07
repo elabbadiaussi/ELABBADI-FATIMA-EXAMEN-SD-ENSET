@@ -12,6 +12,7 @@
     <description>Banque - Beneficiaires et Virements (CQRS / Event Sourcing / Axon)</description>
 
     <modules>
-        <!-- les micro-services seront ajoutes ici -->
+        <module>beneficiary-service</module>
+        <module>transfer-service</module>
     </modules>
 </project>
