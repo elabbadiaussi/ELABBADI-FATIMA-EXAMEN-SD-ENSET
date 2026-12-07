@@ -1,0 +1,6 @@
+{"theme":"base","flowchart":{"curve":"linear","htmlLabels":true},
+ "themeVariables":{"fontFamily":"Arial","primaryColor":"#ffffff","primaryBorderColor":"#000000","primaryTextColor":"#000000",
+ "secondaryColor":"#ffffff","tertiaryColor":"#ffffff","lineColor":"#000000","clusterBkg":"#f7f7f7","clusterBorder":"#000000",
+ "edgeLabelBackground":"#ffffff","noteBkgColor":"#ffffff","noteBorderColor":"#000000","actorBkg":"#ffffff","actorBorder":"#000000",
+ "signalColor":"#000000","signalTextColor":"#000000","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#000000","sequenceNumberColor":"#ffffff",
+ "classText":"#000000","mainBkg":"#ffffff","nodeBorder":"#000000"}}

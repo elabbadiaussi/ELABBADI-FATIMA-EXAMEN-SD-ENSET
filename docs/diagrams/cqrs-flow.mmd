@@ -1,0 +1,18 @@
+sequenceDiagram
+    autonumber
+    actor U as Client (Angular)
+    participant GW as Gateway
+    participant C as Command side<br/>(Controller + Aggregate)
+    participant AX as Axon Server<br/>(Event Store + Bus)
+    participant Q as Query side<br/>(Projection + H2)
+    U->>GW: POST /commands/beneficiaries
+    GW->>C: lb://BENEFICIARY-SERVICE
+    C->>C: @CommandHandler : règles métier (RIB)
+    C->>AX: apply(BeneficiaryCreatedEvent)
+    AX-->>C: événement stocké (Event Store)
+    C-->>U: 200 + identifiant
+    AX->>Q: @EventHandler BeneficiaryCreatedEvent
+    Q->>Q: save() dans H2 (read model)
+    U->>GW: GET /queries/beneficiaries
+    GW->>Q: QueryGateway → @QueryHandler
+    Q-->>U: liste des bénéficiaires

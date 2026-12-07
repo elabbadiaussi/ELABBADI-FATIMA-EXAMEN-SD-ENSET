@@ -1,53 +1,21 @@
 flowchart TB
-    U["👤 Client de la banque (Web / Mobile)"]
-    A["Frontend Angular :4200"]
-    GW["gateway-service<br/>Spring Cloud Gateway réactif :8888"]
-
-    subgraph INFRA["Services techniques"]
-        direction LR
-        DS["discovery-service<br/>Eureka :8761"]
-        CS["config-service<br/>Spring Cloud Config :9999"]
-    end
-
-    subgraph METIER["Micro-services fonctionnels"]
-        direction LR
-        subgraph BEN["beneficiary-service :8081"]
-            direction TB
-            BC["COMMAND<br/>REST → CommandGateway<br/>BeneficiaryAggregate<br/>(validation RIB)"]
-            BQ["QUERY<br/>Projection + QueryHandlers<br/>+ MCP tools"]
-            BDB[("H2")]
-            BQ --> BDB
-        end
-        subgraph BOT["chat-bot-service :8083"]
-            direction TB
-            CB["Spring AI ChatClient<br/>MCP Client"]
-            LLM["LLM"]
-            CB --> LLM
-        end
-        subgraph TRF["transfer-service :8082"]
-            direction TB
-            TC["COMMAND<br/>REST → CommandGateway<br/>TransferAggregate<br/>(montant > 100 DH, solde, états)"]
-            TQ["QUERY<br/>Projection + QueryHandlers<br/>+ MCP tools"]
-            TDB[("H2")]
-            TQ --> TDB
-        end
-    end
-
-    AX[["Axon Server :8024 / :8124<br/>Event Store + Command/Event/Query Bus"]]
+    U["Client de la banque<br/>(Web / Mobile)"]
+    A["Frontend Angular<br/>:4200"]
+    GW["gateway-service<br/>Spring Cloud Gateway (réactif) :8888"]
+    DS["discovery-service<br/>Eureka :8761"]
+    CS["config-service<br/>Spring Cloud Config :9999"]
+    B["<b>beneficiary-service :8081</b><br/>Command : BeneficiaryAggregate<br/>Query : Projection + H2<br/>Serveur MCP"]
+    CB["<b>chat-bot-service :8083</b><br/>Spring AI ChatClient<br/>Client MCP + LLM"]
+    T["<b>transfer-service :8082</b><br/>Command : TransferAggregate<br/>Query : Projection + H2<br/>Serveur MCP"]
+    AX[("<b>Axon Server</b> :8024 / :8124<br/>Event Store + bus Command / Event / Query")]
 
     U --> A --> GW
-    GW --> BEN & BOT & TRF
-    GW -.-> INFRA
-    BC -- "commandes / événements" --> AX
-    TC -- "commandes / événements" --> AX
-    AX -- "événements" --> BQ
-    AX -- "événements" --> TQ
-    CB -- "MCP" --> BQ
-    CB -- "MCP" --> TQ
-
-    classDef cmd fill:#fde2e2,stroke:#c0392b
-    classDef qry fill:#e2f0fd,stroke:#2471a3
-    classDef ax fill:#fff3cd,stroke:#b7950b,stroke-width:2px
-    class BC,TC cmd
-    class BQ,TQ qry
-    class AX ax
+    DS --- GW
+    GW --- CS
+    GW --> B
+    GW --> CB
+    GW --> T
+    CB -- "MCP" --> B
+    CB -- "MCP" --> T
+    B -- "commandes / événements" --> AX
+    T -- "commandes / événements" --> AX

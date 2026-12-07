@@ -1,0 +1,16 @@
+flowchart LR
+    U["Utilisateur<br/>Angular"]
+    KC["Keycloak<br/>realm ebank<br/>OAuth2 / OIDC"]
+    GW["API Gateway<br/>Resource Server<br/>CORS · rate limiting"]
+    subgraph INT["Réseau interne (mTLS)"]
+        direction TB
+        BS["beneficiary-service<br/>@PreAuthorize"]
+        TS["transfer-service<br/>@PreAuthorize"]
+        CB["chat-bot-service<br/>lecture seule"]
+        AX[["Axon Server<br/>TLS + token"]]
+    end
+    U -- "① Authorization Code + PKCE" --> KC
+    KC -- "② JWT (rôles)" --> U
+    U -- "③ HTTPS + Bearer JWT" --> GW
+    GW -- "④ Token relay" --> INT
+    BS & TS --> AX

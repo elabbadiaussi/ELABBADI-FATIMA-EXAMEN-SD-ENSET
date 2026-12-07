@@ -1,0 +1,10 @@
+stateDiagram-v2
+    direction LR
+    [*] --> PENDING : CreateTransferCommand (NORMAL)<br/>montant > 100 DH, solde suffisant
+    [*] --> EXECUTED : CreateTransferCommand (INSTANTANE)
+    PENDING --> EXECUTED : ExecuteTransferCommand
+    PENDING --> REJECTED : RejectTransferCommand
+    PENDING --> CANCELED : CancelTransferCommand
+    EXECUTED --> [*]
+    REJECTED --> [*]
+    CANCELED --> [*]
