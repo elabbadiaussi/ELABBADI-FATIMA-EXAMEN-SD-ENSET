@@ -54,5 +54,7 @@ export function errorMessage(err: HttpErrorResponse): string {
   if (typeof body === 'string') {
     try { body = JSON.parse(body); } catch { return body || `Erreur ${err.status}`; }
   }
-  return body?.error ?? `Erreur ${err.status} : ${err.statusText}`;
+  const msg: string = body?.error ?? `Erreur ${err.status} : ${err.statusText}`;
+  // retire le prefixe technique ajoute par Axon Server
+  return msg.replace('An exception was thrown by the remote message handling component: ', '');
 }

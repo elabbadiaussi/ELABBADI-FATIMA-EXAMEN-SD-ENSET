@@ -29,13 +29,7 @@ spring:
             locator:
               enabled: true
               lower-case-service-id: true
-          # CORS pour le frontend Angular
-          globalcors:
-            cors-configurations:
-              '[/**]':
-                allowed-origins: "http://localhost:4200"
-                allowed-methods: "*"
-                allowed-headers: "*"
+          # CORS : voir ma.enset.gateway.config.CorsConfig
 
 eureka:
   client:
