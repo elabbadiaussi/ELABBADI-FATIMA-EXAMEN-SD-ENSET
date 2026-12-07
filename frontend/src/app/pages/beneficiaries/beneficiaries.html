@@ -1,0 +1,113 @@
+<h1 class="page-title">Bénéficiaires</h1>
+<p class="page-subtitle">Gérez les bénéficiaires de vos virements.</p>
+
+<!-- Indicateurs -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card stat"><div class="icon soft-info"><i class="bi bi-people"></i></div>
+      <div><div class="value">{{ beneficiaries().length }}</div><div class="label">Bénéficiaires</div></div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat"><div class="icon soft-success"><i class="bi bi-person"></i></div>
+      <div><div class="value">{{ physiques() }}</div><div class="label">Personnes physiques</div></div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat"><div class="icon soft-warning"><i class="bi bi-building"></i></div>
+      <div><div class="value">{{ morales() }}</div><div class="label">Personnes morales</div></div></div>
+  </div>
+</div>
+
+@if (success()) {
+  <div class="alert alert-success d-flex align-items-center"><i class="bi bi-check-circle me-2"></i>{{ success() }}</div>
+}
+@if (error()) {
+  <div class="alert alert-danger d-flex align-items-center"><i class="bi bi-exclamation-triangle me-2"></i>{{ error() }}</div>
+}
+
+<div class="row g-4">
+  <!-- Formulaire -->
+  <div class="col-xl-4">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-person-plus me-2"></i>Nouveau bénéficiaire</div>
+      <div class="card-body">
+        <form (ngSubmit)="save()" #f="ngForm">
+          <div class="mb-3">
+            <label class="form-label">Type de personne</label>
+            <div class="btn-group w-100">
+              <input type="radio" class="btn-check" name="type" id="tp" value="PHYSIQUE" [(ngModel)]="form.type">
+              <label class="btn btn-outline-primary" for="tp"><i class="bi bi-person me-1"></i>Physique</label>
+              <input type="radio" class="btn-check" name="type" id="tm" value="MORALE" [(ngModel)]="form.type">
+              <label class="btn btn-outline-primary" for="tm"><i class="bi bi-building me-1"></i>Morale</label>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">{{ form.type === 'MORALE' ? 'Raison sociale' : 'Nom' }}</label>
+            <input class="form-control" name="nom" [(ngModel)]="form.nom" required>
+          </div>
+          @if (form.type === 'PHYSIQUE') {
+            <div class="mb-3">
+              <label class="form-label">Prénom</label>
+              <input class="form-control" name="prenom" [(ngModel)]="form.prenom" required>
+            </div>
+          }
+          <div class="mb-4">
+            <label class="form-label">RIB</label>
+            <input class="form-control font-monospace" name="rib" [(ngModel)]="form.rib" maxlength="24"
+                   placeholder="24 chiffres" required>
+            <div class="form-text">{{ form.rib.length }}/24 chiffres</div>
+          </div>
+          <button class="btn btn-primary w-100" [disabled]="f.invalid"><i class="bi bi-check2 me-1"></i>Ajouter le bénéficiaire</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste -->
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-ul me-2"></i>Liste des bénéficiaires</span>
+        <div class="input-group input-group-sm" style="max-width: 280px;">
+          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+          <input class="form-control" placeholder="Rechercher par nom..." [(ngModel)]="keyword" (keyup.enter)="load()">
+          <button class="btn btn-outline-primary" (click)="load()">OK</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr><th>Bénéficiaire</th><th>RIB</th><th>Type</th><th class="text-end">Actions</th></tr>
+          </thead>
+          <tbody>
+            @for (b of beneficiaries(); track b.id) {
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="avatar">{{ initials(b) }}</span>
+                    <div>
+                      <div class="fw-semibold">{{ b.nom }} {{ b.prenom }}</div>
+                      <div class="small text-muted">ID : {{ b.id.substring(0, 8) }}…</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="font-monospace small">{{ formatRib(b.rib) }}</td>
+                <td>
+                  <span class="badge-soft" [class.soft-info]="b.type === 'PHYSIQUE'" [class.soft-warning]="b.type === 'MORALE'">
+                    {{ b.type === 'PHYSIQUE' ? 'Physique' : 'Morale' }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-light text-danger" title="Supprimer" (click)="remove(b)"><i class="bi bi-trash"></i></button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="text-center text-muted py-5">
+                <i class="bi bi-inbox fs-2 d-block mb-2"></i>{{ loading() ? 'Chargement…' : 'Aucun bénéficiaire pour le moment' }}
+              </td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

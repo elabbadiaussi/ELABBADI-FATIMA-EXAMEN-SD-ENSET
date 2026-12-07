@@ -1,1 +1,85 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --brand: #0b3b7a;
+  --brand-2: #1565c0;
+  --bg: #f3f5f9;
+  --border: #e5e9f0;
+  --muted: #6b7a90;
+}
+
+body {
+  background: var(--bg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #1f2a3d;
+}
+
+/* ---------- Layout ---------- */
+.layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 240px;
+  background: linear-gradient(180deg, var(--brand) 0%, #082a57 100%);
+  color: #fff;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar .brand { padding: 1.4rem 1.5rem; font-size: 1.25rem; font-weight: 700; letter-spacing: .3px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.sidebar .brand small { display: block; font-size: .72rem; font-weight: 400; opacity: .65; }
+.sidebar nav { padding: 1rem .75rem; }
+.sidebar .nav-link {
+  color: rgba(255,255,255,.75);
+  border-radius: .5rem;
+  padding: .65rem 1rem;
+  margin-bottom: .25rem;
+  display: flex; align-items: center; gap: .7rem;
+  font-weight: 500;
+}
+.sidebar .nav-link:hover { background: rgba(255,255,255,.08); color: #fff; }
+.sidebar .nav-link.active { background: #fff; color: var(--brand); }
+.sidebar .footer { margin-top: auto; padding: 1rem 1.5rem; font-size: .75rem; opacity: .55; }
+
+.content { flex: 1; min-width: 0; }
+.topbar {
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+  padding: .9rem 2rem;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.topbar .user { display: flex; align-items: center; gap: .6rem; color: var(--muted); font-size: .9rem; }
+.page { padding: 1.75rem 2rem; }
+
+/* ---------- Composants ---------- */
+.page-title { font-size: 1.45rem; font-weight: 700; margin-bottom: .15rem; }
+.page-subtitle { color: var(--muted); margin-bottom: 1.5rem; }
+
+.card { border: 1px solid var(--border); border-radius: .85rem; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.card-header { background: #fff; border-bottom: 1px solid var(--border); padding: 1rem 1.25rem; font-weight: 600; }
+
+.stat { display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1.25rem; }
+.stat .icon { width: 46px; height: 46px; border-radius: .7rem; display: grid; place-items: center; font-size: 1.3rem; }
+.stat .value { font-size: 1.35rem; font-weight: 700; line-height: 1.1; }
+.stat .label { color: var(--muted); font-size: .85rem; }
+
+.table { margin-bottom: 0; }
+.table thead th { font-size: .75rem; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); font-weight: 600; background: #f8fafc; border-bottom: 1px solid var(--border); }
+.table td, .table th { vertical-align: middle; padding: .8rem 1rem; }
+
+.avatar { width: 36px; height: 36px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 600; font-size: .85rem; background: #e3edfb; color: var(--brand-2); }
+
+.form-label { font-size: .85rem; font-weight: 500; color: #44536b; margin-bottom: .3rem; }
+.form-control, .form-select { border-color: #d6dde8; }
+.btn-primary { background: var(--brand-2); border-color: var(--brand-2); }
+.btn-primary:hover { background: var(--brand); border-color: var(--brand); }
+
+.badge-soft { padding: .38em .7em; border-radius: 1rem; font-weight: 600; font-size: .75rem; }
+.soft-warning { background: #fff4e0; color: #a86400; }
+.soft-success { background: #e4f6ec; color: #187a43; }
+.soft-danger  { background: #fde8e8; color: #b42318; }
+.soft-secondary { background: #eef1f5; color: #55657e; }
+.soft-info { background: #e3edfb; color: #1565c0; }
+
+/* ---------- Chat ---------- */
+.chat-body { height: 58vh; overflow-y: auto; background: #f8fafc; padding: 1.25rem; }
+.bubble { max-width: 75%; padding: .75rem 1rem; border-radius: 1rem; white-space: pre-wrap; line-height: 1.45; }
+.bubble.user { background: var(--brand-2); color: #fff; border-bottom-right-radius: .25rem; }
+.bubble.bot { background: #fff; border: 1px solid var(--border); border-bottom-left-radius: .25rem; }

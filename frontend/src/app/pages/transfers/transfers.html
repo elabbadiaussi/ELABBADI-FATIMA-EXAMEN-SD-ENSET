@@ -1,0 +1,127 @@
+<h1 class="page-title">Virements</h1>
+<p class="page-subtitle">Émettez des virements et suivez leur état.</p>
+
+<!-- Indicateurs -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card stat"><div class="icon soft-warning"><i class="bi bi-hourglass-split"></i></div>
+      <div><div class="value">{{ count('PENDING') }}</div><div class="label">En attente</div></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat"><div class="icon soft-success"><i class="bi bi-check2-circle"></i></div>
+      <div><div class="value">{{ count('EXECUTED') }}</div><div class="label">Exécutés</div></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat"><div class="icon soft-danger"><i class="bi bi-x-circle"></i></div>
+      <div><div class="value">{{ count('REJECTED') + count('CANCELED') }}</div><div class="label">Rejetés / annulés</div></div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat"><div class="icon soft-info"><i class="bi bi-cash-stack"></i></div>
+      <div><div class="value">{{ executedTotal() | number:'1.0-0' }} <small class="fs-6">DH</small></div><div class="label">Montant exécuté</div></div></div>
+  </div>
+</div>
+
+@if (success()) {
+  <div class="alert alert-success d-flex align-items-center"><i class="bi bi-check-circle me-2"></i>{{ success() }}</div>
+}
+@if (error()) {
+  <div class="alert alert-danger d-flex align-items-center"><i class="bi bi-exclamation-triangle me-2"></i>{{ error() }}</div>
+}
+
+<div class="row g-4">
+  <!-- Formulaire -->
+  <div class="col-xl-4">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-send me-2"></i>Nouveau virement</div>
+      <div class="card-body">
+        <form (ngSubmit)="save()" #f="ngForm">
+          <div class="mb-3">
+            <label class="form-label">Bénéficiaire</label>
+            <select class="form-select" name="beneficiaryId" [(ngModel)]="form.beneficiaryId" required>
+              <option value="" disabled>Choisir un bénéficiaire</option>
+              @for (b of beneficiaries(); track b.id) {
+                <option [value]="b.id">{{ b.nom }} {{ b.prenom }}</option>
+              }
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">RIB du compte à débiter</label>
+            <input class="form-control font-monospace" name="sourceRib" [(ngModel)]="form.sourceRib"
+                   maxlength="24" placeholder="24 chiffres" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Montant</label>
+            <div class="input-group">
+              <input type="number" class="form-control" name="amount" [(ngModel)]="form.amount" min="0" required>
+              <span class="input-group-text">DH</span>
+            </div>
+            <div class="form-text">Montant minimum : strictement supérieur à 100 DH</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Motif</label>
+            <input class="form-control" name="description" [(ngModel)]="form.description" placeholder="Ex. : loyer, facture...">
+          </div>
+          <div class="mb-4">
+            <label class="form-label">Type de virement</label>
+            <div class="btn-group w-100">
+              <input type="radio" class="btn-check" name="type" id="tn" value="NORMAL" [(ngModel)]="form.type">
+              <label class="btn btn-outline-primary" for="tn">Normal</label>
+              <input type="radio" class="btn-check" name="type" id="ti" value="INSTANTANE" [(ngModel)]="form.type">
+              <label class="btn btn-outline-primary" for="ti"><i class="bi bi-lightning-charge me-1"></i>Instantané</label>
+            </div>
+          </div>
+          <button class="btn btn-primary w-100" [disabled]="f.invalid"><i class="bi bi-send-check me-1"></i>Valider le virement</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste -->
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history me-2"></i>Historique des virements</span>
+        <select class="form-select form-select-sm w-auto" [(ngModel)]="statusFilter" (change)="load()">
+          <option value="">Tous les états</option>
+          @for (s of statuses; track s) { <option [value]="s">{{ labels[s] }}</option> }
+        </select>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr><th>Date</th><th>Bénéficiaire</th><th class="text-end">Montant</th><th>Type</th><th>État</th><th class="text-end">Actions</th></tr>
+          </thead>
+          <tbody>
+            @for (t of transfers(); track t.id) {
+              <tr>
+                <td class="small text-muted text-nowrap">{{ t.date | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td>
+                  <div class="fw-semibold">{{ beneficiaryNames().get(t.beneficiaryId) ?? 'Bénéficiaire inconnu' }}</div>
+                  <div class="small text-muted">{{ t.description }}</div>
+                </td>
+                <td class="text-end fw-semibold text-nowrap">{{ t.amount | number:'1.2-2' }} DH</td>
+                <td class="small">
+                  @if (t.type === 'INSTANTANE') { <i class="bi bi-lightning-charge text-warning"></i> Instantané } @else { Normal }
+                </td>
+                <td>
+                  <span class="badge-soft {{ badge(t.status) }}" [title]="t.lastStatusReason ?? ''">{{ labels[t.status] }}</span>
+                </td>
+                <td class="text-end text-nowrap">
+                  @if (t.status === 'PENDING') {
+                    <button class="btn btn-sm btn-success me-1" title="Exécuter" (click)="change(t, 'execute')"><i class="bi bi-check-lg"></i></button>
+                    <button class="btn btn-sm btn-outline-danger me-1" title="Rejeter" (click)="change(t, 'reject')"><i class="bi bi-x-lg"></i></button>
+                    <button class="btn btn-sm btn-outline-secondary" title="Annuler" (click)="change(t, 'cancel')"><i class="bi bi-slash-circle"></i></button>
+                  } @else {
+                    <span class="text-muted small"><i class="bi bi-lock me-1"></i>Clôturé</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center text-muted py-5"><i class="bi bi-inbox fs-2 d-block mb-2"></i>Aucun virement</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

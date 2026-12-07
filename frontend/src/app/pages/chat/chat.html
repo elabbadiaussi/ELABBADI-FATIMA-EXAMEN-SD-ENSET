@@ -1,0 +1,37 @@
+<h1 class="page-title">Assistant IA</h1>
+<p class="page-subtitle">Interrogez vos données en langage naturel (Spring AI + protocole MCP).</p>
+
+<div class="card mx-auto" style="max-width: 900px;">
+  <div class="card-header d-flex align-items-center">
+    <span class="avatar me-2"><i class="bi bi-robot"></i></span>
+    <div>
+      <div>Assistant bancaire</div>
+      <div class="small text-success fw-normal"><i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>En ligne</div>
+    </div>
+  </div>
+
+  <div class="chat-body">
+    @for (m of messages(); track $index) {
+      <div class="d-flex mb-3" [class.justify-content-end]="m.from === 'user'">
+        <div class="bubble" [class.user]="m.from === 'user'" [class.bot]="m.from === 'bot'">{{ m.text }}</div>
+      </div>
+    }
+    @if (thinking()) {
+      <div class="d-flex mb-3">
+        <div class="bubble bot text-muted"><span class="spinner-grow spinner-grow-sm me-2"></span>L'assistant consulte vos données…</div>
+      </div>
+    }
+  </div>
+
+  <div class="card-footer bg-white p-3">
+    <div class="mb-2 d-flex flex-wrap gap-2">
+      @for (s of suggestions; track s) {
+        <button class="btn btn-sm btn-light border rounded-pill" (click)="send(s)" [disabled]="thinking()">{{ s }}</button>
+      }
+    </div>
+    <div class="input-group">
+      <input class="form-control" placeholder="Posez votre question…" [(ngModel)]="question" (keyup.enter)="send()">
+      <button class="btn btn-primary px-4" (click)="send()" [disabled]="thinking() || !question.trim()"><i class="bi bi-send"></i></button>
+    </div>
+  </div>
+</div>
