@@ -1,0 +1,104 @@
+classDiagram
+    direction LR
+
+    namespace beneficiary_service {
+        class BeneficiaryAggregate {
+            <<Aggregate>>
+            -String beneficiaryId
+            -String nom
+            -String prenom
+            -String rib
+            -PersonType type
+            +handle(CreateBeneficiaryCommand)
+            +handle(UpdateBeneficiaryCommand)
+            -isRibValid(String rib) boolean
+            +on(BeneficiaryCreatedEvent)
+            +on(BeneficiaryUpdatedEvent)
+        }
+        class Beneficiary {
+            <<Entity - Read model>>
+            -String id
+            -String nom
+            -String prenom
+            -String rib
+            -PersonType type
+        }
+        class PersonType {
+            <<enumeration>>
+            PHYSIQUE
+            MORALE
+        }
+        class CreateBeneficiaryCommand {
+            <<Command>>
+        }
+        class BeneficiaryCreatedEvent {
+            <<Event>>
+        }
+    }
+
+    namespace transfer_service {
+        class TransferAggregate {
+            <<Aggregate>>
+            -String transferId
+            -String beneficiaryId
+            -String sourceRib
+            -BigDecimal amount
+            -String description
+            -LocalDateTime date
+            -TransferType type
+            -TransferStatus status
+            +handle(CreateTransferCommand)
+            +handle(ExecuteTransferCommand)
+            +handle(RejectTransferCommand)
+            +handle(CancelTransferCommand)
+            -checkBalance(String rib, BigDecimal amount) boolean
+            +on(TransferCreatedEvent)
+            +on(TransferStatusChangedEvent)
+        }
+        class Transfer {
+            <<Entity - Read model>>
+            -String id
+            -String beneficiaryId
+            -String sourceRib
+            -BigDecimal amount
+            -String description
+            -LocalDateTime date
+            -TransferType type
+            -TransferStatus status
+        }
+        class TransferType {
+            <<enumeration>>
+            NORMAL
+            INSTANTANE
+        }
+        class TransferStatus {
+            <<enumeration>>
+            PENDING
+            EXECUTED
+            REJECTED
+            CANCELED
+            +canTransitionTo(TransferStatus) boolean
+        }
+        class CreateTransferCommand {
+            <<Command>>
+        }
+        class TransferCreatedEvent {
+            <<Event>>
+        }
+    }
+
+    BeneficiaryAggregate --> PersonType
+    Beneficiary --> PersonType
+    CreateBeneficiaryCommand ..> BeneficiaryAggregate : traité par
+    BeneficiaryAggregate ..> BeneficiaryCreatedEvent : émet
+    BeneficiaryCreatedEvent ..> Beneficiary : projeté en
+
+    TransferAggregate --> TransferType
+    TransferAggregate --> TransferStatus
+    Transfer --> TransferType
+    Transfer --> TransferStatus
+    CreateTransferCommand ..> TransferAggregate : traité par
+    TransferAggregate ..> TransferCreatedEvent : émet
+    TransferCreatedEvent ..> Transfer : projeté en
+
+    Beneficiary "1" <-- "0..*" Transfer : beneficiaryId
