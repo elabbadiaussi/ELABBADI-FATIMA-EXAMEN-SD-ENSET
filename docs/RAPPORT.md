@@ -130,3 +130,66 @@ Les transitions sont définies dans `TransferStatus.canTransitionTo()` et vérif
 ![Transition interdite](screens/Q4_06_transition_interdite.png)
 ![Event Store](screens/Q4_07_events.png)
 ![Liste](screens/Q4_08_list.png)
+
+
+---
+
+## 6. Services techniques
+
+| Service | Technologie | Port | Rôle |
+|---|---|---|---|
+| `discovery-service` | Eureka Server | 8761 | Enregistrement et découverte des micro-services |
+| `config-service` | Spring Cloud Config Server (mode *native*, dossier `config-repo`) | 9999 | Configuration centralisée |
+| `gateway-service` | Spring Cloud Gateway (version réactive, WebFlux) | 8888 | Point d'entrée unique, routage `lb://` via Eureka, CORS |
+
+### 6.1 Configuration centralisée
+Le dossier `config-repo` contient un fichier `application.properties` commun (Eureka, Axon Server, Actuator) et un fichier par service (`beneficiary-service.properties`, `transfer-service.properties`, `gateway-service.properties`). Chaque service importe sa configuration au démarrage :
+`spring.config.import=optional:configserver:http://localhost:9999`
+
+![Config server](screens/Q6_01_config_beneficiary.png)
+
+### 6.2 Découverte des services
+Chaque micro-service est un client Eureka et s'enregistre auprès de `discovery-service`.
+
+![Eureka](screens/Q6_02_eureka.png)
+
+### 6.3 Passerelle API
+Routes définies dans le gateway :
+
+| Chemin | Service cible |
+|---|---|
+| `/commands/beneficiaries/**`, `/queries/beneficiaries/**` | `lb://BENEFICIARY-SERVICE` |
+| `/commands/transfers/**`, `/queries/transfers/**` | `lb://TRANSFER-SERVICE` |
+| `/chat/**` | `lb://CHAT-BOT-SERVICE` |
+
+Les routes dynamiques (`discovery.locator`) sont également activées : `http://localhost:8888/<nom-service>/...`.
+
+![Gateway bénéficiaires](screens/Q6_03_gateway_beneficiaries.png)
+![Gateway virements](screens/Q6_04_gateway_transfers.png)
+
+
+---
+
+## 5. Assistant conversationnel (`chat-bot-service`) et protocole MCP
+
+### 5.1 Principe
+- Chaque service métier embarque un **serveur MCP** (Spring AI `spring-ai-starter-mcp-server-webmvc`, transport SSE `/sse`) qui expose des **outils de lecture** (`@Tool`). Ces outils passent par le `QueryGateway` d'Axon : ils utilisent uniquement la **partie Query** (CQRS).
+- Le `chat-bot-service` est un **client MCP** (`spring-ai-starter-mcp-client`) : au démarrage, il se connecte aux deux serveurs MCP, découvre leurs outils et les fournit au LLM (OpenAI `gpt-4o-mini`) via `ChatClient.defaultToolCallbacks(...)`.
+- Le LLM décide lui-même quel outil appeler en fonction de la question de l'utilisateur.
+
+| Serveur MCP | Outils |
+|---|---|
+| `beneficiary-service` | `listBeneficiaries(keyword)`, `getBeneficiaryById(id)` |
+| `transfer-service` | `listTransfers(status)`, `getTransferById(id)`, `listTransfersByBeneficiary(beneficiaryId)` |
+
+### 5.2 Sécurité de la clé API
+La clé OpenAI n'est jamais écrite dans le code ni dans le dépôt : elle est lue depuis la variable d'environnement `OPENAI_API_KEY`.
+
+### 5.3 Tests
+- `GET /chat/tools` : liste des outils MCP découverts
+- `GET /chat/ask?question=...` (directement ou via la gateway : `http://localhost:8888/chat/ask?question=...`)
+
+![Outils MCP](screens/Q5_01_tools.png)
+![Question bénéficiaires](screens/Q5_02_chat_beneficiaires.png)
+![Question virements](screens/Q5_03_chat_virements.png)
+![Via gateway](screens/Q5_04_chat_gateway.png)
