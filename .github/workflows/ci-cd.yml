@@ -65,7 +65,7 @@ jobs:
           path: frontend/dist
       - name: Construction des images
         run: docker compose build
-      - name: Deploiement (sans le chatbot : pas de cle OpenAI en CI)
+      - name: Deploiement (sans le chatbot - pas de cle OpenAI en CI)
         run: docker compose up -d axon-server discovery-service config-service beneficiary-service transfer-service gateway-service frontend
       - name: Smoke test via la gateway
         run: |
