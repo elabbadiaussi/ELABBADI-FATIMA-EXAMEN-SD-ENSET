@@ -1,0 +1,11 @@
+services:
+  axon-server:
+    image: axoniq/axonserver:latest
+    container_name: axon-server
+    hostname: axon-server
+    ports:
+      - "8024:8024"   # Dashboard web
+      - "8124:8124"   # gRPC (micro-services)
+    environment:
+      - AXONIQ_AXONSERVER_STANDALONE=true
+      - AXONIQ_AXONSERVER_DEVMODE_ENABLED=true
